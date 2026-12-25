@@ -5,17 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Minority — red or green</title>
 <style>
-  :root{
-    --bg:#0a0b0f; --card:#12141b; --card2:#171a23; --line:#252935;
-    --fg:#eef0f6; --muted:#8b90a3; --red:#ff4757; --green:#2ed573; --gold:#f5b942;
-    --radius:14px;
-  }
+  :root{--bg:#0a0b0f;--card:#12141b;--card2:#171a23;--line:#252935;--fg:#eef0f6;--muted:#8b90a3;--red:#ff4757;--green:#2ed573;--gold:#f5b942}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    background:radial-gradient(900px 600px at 50% -12%,#1a2030 0%,var(--bg) 55%) no-repeat,var(--bg);
-    color:var(--fg); font:400 15px/1.5 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;
-    min-height:100vh; padding:18px 14px 60px; -webkit-font-smoothing:antialiased;
-  }
+  body{background:radial-gradient(900px 600px at 50% -12%,#1a2030 0%,var(--bg) 55%) no-repeat,var(--bg);color:var(--fg);font:400 15px/1.5 ui-sans-serif,-apple-system,system-ui,sans-serif;min-height:100vh;padding:18px 14px 60px;-webkit-font-smoothing:antialiased}
   .wrap{max-width:520px;margin:0 auto}
   .num{font-variant-numeric:tabular-nums}
   header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}
@@ -23,103 +15,74 @@
   .logo b{color:var(--fg);letter-spacing:.02em}
   .wallet{display:flex;gap:7px;align-items:center}
   .bal{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 13px;font-weight:500;font-size:16px}
-  .btn{font:500 12px/1 inherit;background:var(--card2);color:var(--fg);border:1px solid var(--line);
-       border-radius:9px;padding:9px 12px;cursor:pointer;transition:.15s}
-  .btn:hover{border-color:#3a4054;background:#1d212c}
-  .btn:disabled{opacity:.4;cursor:not-allowed}
-  .btn.ghost{background:transparent}
-
-  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;margin-bottom:12px}
-
+  .btn{font:500 12px/1 inherit;background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:#3a4054}.btn:disabled{opacity:.4;cursor:not-allowed}.btn.ghost{background:transparent}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:12px}
   .pool{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-  .side{border-radius:12px;padding:12px 13px;border:1px solid var(--line);position:relative;transition:.2s}
+  .side{border-radius:12px;padding:12px 13px;border:1px solid var(--line);transition:.2s}
   .side.red{background:linear-gradient(160deg,rgba(255,71,87,.16),rgba(255,71,87,.04));border-color:rgba(255,71,87,.4)}
   .side.green{background:linear-gradient(160deg,rgba(46,213,115,.16),rgba(46,213,115,.04));border-color:rgba(46,213,115,.4)}
   .side .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;margin-bottom:5px;display:flex;gap:6px;align-items:center}
-  .side.red .k{color:var(--red)} .side.green .k{color:var(--green)}
+  .side.red .k{color:var(--red)}.side.green .k{color:var(--green)}
   .side .v{font-size:24px;font-weight:500}
   .side .c{font-size:11px;color:var(--muted);margin-top:1px}
   .pill{font-size:9px;letter-spacing:.08em;padding:2px 6px;border-radius:99px;text-transform:uppercase}
-  .pill.win{background:var(--green);color:#06240f}
-  .pill.lose{background:var(--red);color:#2b0508}
-
+  .pill.win{background:var(--green);color:#06240f}.pill.lose{background:var(--red);color:#2b0508}
   .bar{height:9px;border-radius:99px;overflow:hidden;display:flex;background:#1c202a}
   .bar i{height:100%;transition:width .3s cubic-bezier(.2,.8,.2,1)}
   .bar .r{background:linear-gradient(90deg,#ff6b78,var(--red))}
   .bar .g{background:linear-gradient(90deg,#4ee08c,var(--green))}
-
   .clock{display:flex;align-items:center;gap:12px;margin-top:14px}
   .ring{width:34px;height:34px;flex:0 0 auto;transform:rotate(-90deg)}
   .ring circle{fill:none;stroke-width:3}
-  .ring .t{stroke:#2a2f3d}
-  .ring .p{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
+  .ring .t{stroke:#2a2f3d}.ring .p{stroke:var(--gold);stroke-linecap:round;transition:stroke-dashoffset .1s linear}
   .phase{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:500}
   .phase.lock{color:var(--gold)}
-  .hint{margin-left:auto;font-size:11px;color:var(--muted)}
-
+  .hint{margin-left:auto;font-size:11px;color:var(--muted);text-align:right}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;align-items:center}
-  .chip{font:500 12px/1 inherit;font-variant-numeric:tabular-nums;padding:8px 13px;border-radius:99px;
-        border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;transition:.15s}
+  .chip{font:500 12px/1 inherit;font-variant-numeric:tabular-nums;padding:8px 13px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;transition:.15s}
   .chip.on{background:rgba(245,185,66,.14);border-color:var(--gold);color:var(--gold)}
   .chip.cur{border-style:dashed;min-width:64px;text-align:center;cursor:text}
-
   .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .big{font:500 16px/1 inherit;padding:17px;border:0;border-radius:12px;color:#fff;cursor:pointer;
-       letter-spacing:.02em;transition:.15s;box-shadow:0 6px 20px -10px currentColor}
+  .big{font:500 16px/1 inherit;padding:17px;border:0;border-radius:12px;color:#fff;cursor:pointer;transition:.15s;box-shadow:0 6px 20px -10px currentColor}
   .big.red{background:linear-gradient(180deg,#ff5a68,#e02b3c)}
   .big.green{background:linear-gradient(180deg,#3fdd7f,#17a851)}
   .big:hover:not(:disabled){filter:brightness(1.09)}
   .big:disabled{opacity:.35;cursor:not-allowed;box-shadow:none}
   .big small{display:block;font-size:10px;opacity:.8;margin-top:3px;letter-spacing:.06em}
-
   .mine{margin-top:12px;font-size:13px}
   .mine .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
   .mine .row:last-child{border:0}
   .dot{width:7px;height:7px;border-radius:99px;display:inline-block;margin-right:7px}
-
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:12px}
   .stat{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
   .stat .k{font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
   .stat .v{font-size:17px;font-weight:500}
-  .pos{color:var(--green)} .neg{color:var(--red)}
-
+  .pos{color:var(--green)}.neg{color:var(--red)}
   .hist{display:flex;gap:5px;flex-wrap:wrap}
   .h{font-size:10px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
   .h.r{border-color:rgba(255,71,87,.5);color:var(--red)}
   .h.g{border-color:rgba(46,213,115,.5);color:var(--green)}
-  .h.v{border-color:rgba(245,185,66,.5);color:var(--gold)}
-
-  .lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:500;
-       margin-bottom:9px;display:flex;justify-content:space-between}
+  .lbl{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:9px;display:flex;justify-content:space-between}
   .fair{font:11px/1.7 ui-monospace,monospace;color:var(--muted);word-break:break-all}
   .fair b{color:var(--fg);font-weight:400}
-
-  .overlay{position:fixed;inset:0;background:rgba(5,6,9,.82);display:none;align-items:center;
-           justify-content:center;padding:18px;z-index:50;backdrop-filter:blur(4px)}
+  .overlay{position:fixed;inset:0;background:rgba(5,6,9,.82);display:none;align-items:center;justify-content:center;padding:18px;z-index:50;backdrop-filter:blur(4px)}
   .overlay.on{display:flex}
-  .modal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:380px;
-         max-height:88vh;overflow:auto}
+  .modal{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;width:100%;max-width:380px;max-height:88vh;overflow:auto}
   .modal h2{font-size:17px;font-weight:500;margin-bottom:4px}
   .modal p.sub{font-size:12px;color:var(--muted);margin-bottom:16px}
-  input{width:100%;background:#0e1016;border:1px solid var(--line);border-radius:10px;padding:12px;
-        color:var(--fg);font:400 14px inherit;margin-bottom:9px}
+  input{width:100%;background:#0e1016;border:1px solid var(--line);border-radius:10px;padding:12px;color:var(--fg);font:400 14px inherit;margin-bottom:9px}
   input:focus{outline:0;border-color:var(--gold)}
   .modal .btn{width:100%;padding:12px;margin-top:4px;font-size:13px}
   .swap{font-size:12px;color:var(--muted);text-align:center;margin-top:12px}
   .swap a{color:var(--gold);cursor:pointer;text-decoration:none}
-  .tabs{display:flex;gap:6px;margin-bottom:14px}
-  .tabs .btn{flex:1;font-size:11px}
+  .tabs{display:flex;gap:6px;margin-bottom:14px}.tabs .btn{flex:1;font-size:11px}
   .tabs .btn.on{background:rgba(245,185,66,.14);border-color:var(--gold);color:var(--gold)}
-  .list{font-size:12px;max-height:220px;overflow:auto}
+  .list{font-size:12px;max-height:200px;overflow:auto}
   .list .row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);color:var(--muted)}
-
-  #toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;
-          flex-direction:column;gap:7px;z-index:99;width:calc(100% - 36px);max-width:400px}
-  .toast{background:#1c212c;border:1px solid var(--line);border-left:3px solid var(--gold);
-         border-radius:10px;padding:11px 14px;font-size:13px;animation:in .2s ease}
-  .toast.err{border-left-color:var(--red)}
-  .toast.ok{border-left-color:var(--green)}
-  @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  #toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;flex-direction:column;gap:7px;z-index:99;width:calc(100% - 36px);max-width:400px}
+  .toast{background:#1c212c;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:10px;padding:11px 14px;font-size:13px}
+  .toast.err{border-left-color:var(--red)}.toast.ok{border-left-color:var(--green)}
   .hidden{display:none!important}
 </style>
 </head>
@@ -137,21 +100,12 @@
   <div id="game" class="hidden">
     <div class="card">
       <div class="pool">
-        <div class="side red">
-          <div class="k">red <span id="tagR"></span></div>
-          <div class="v num" id="amtR">₹0</div>
-          <div class="c" id="cntR">0 bets</div>
-        </div>
-        <div class="side green">
-          <div class="k">green <span id="tagG"></span></div>
-          <div class="v num" id="amtG">₹0</div>
-          <div class="c" id="cntG">0 bets</div>
-        </div>
+        <div class="side red"><div class="k">red <span id="tagR"></span></div><div class="v num" id="amtR">₹0</div><div class="c" id="cntR">0 bets</div></div>
+        <div class="side green"><div class="k">green <span id="tagG"></span></div><div class="v num" id="amtG">₹0</div><div class="c" id="cntG">0 bets</div></div>
       </div>
       <div class="bar"><i class="r" id="barR" style="width:50%"></i><i class="g" id="barG" style="width:50%"></i></div>
       <div class="clock">
-        <svg class="ring" viewBox="0 0 34 34"><circle class="t" cx="17" cy="17" r="14"/>
-          <circle class="p" id="ringP" cx="17" cy="17" r="14" stroke-dasharray="88" stroke-dashoffset="0"/></svg>
+        <svg class="ring" viewBox="0 0 34 34"><circle class="t" cx="17" cy="17" r="14"/><circle class="p" id="ringP" cx="17" cy="17" r="14" stroke-dasharray="88" stroke-dashoffset="0"/></svg>
         <div class="phase" id="phase">waiting</div>
         <div class="hint" id="hint"></div>
       </div>
@@ -187,11 +141,7 @@
 
     <div class="card">
       <div class="lbl"><span>fairness</span></div>
-      <div class="fair">
-        committed <b id="fHash">—</b><br>
-        pool snapshot <b id="fSnap">—</b><br>
-        revealed seed <b id="fSeed">hidden until settle</b>
-      </div>
+      <div class="fair">committed <b id="fHash">—</b><br>pool snapshot <b id="fSnap">—</b><br>revealed seed <b id="fSeed">hidden until settle</b></div>
     </div>
   </div>
 </div>
@@ -212,7 +162,6 @@
     <h2>Cash</h2>
     <p class="sub" id="upiLine"></p>
     <div class="tabs"><button class="btn on" id="tabDep">deposit</button><button class="btn" id="tabWd">withdraw</button></div>
-
     <div id="depPane">
       <input id="dAmt" placeholder="amount" inputmode="numeric">
       <input id="dUtr" placeholder="UTR / reference after paying">
@@ -220,7 +169,6 @@
       <p class="sub" style="margin:14px 0 6px">pending</p>
       <div class="list" id="depList"></div>
     </div>
-
     <div id="wdPane" class="hidden">
       <input id="wAmt" placeholder="amount (min 100)" inputmode="numeric">
       <input id="wUpi" placeholder="your upi id">
@@ -228,34 +176,29 @@
       <p class="sub" style="margin:14px 0 6px">pending</p>
       <div class="list" id="wdList"></div>
     </div>
-
     <button class="btn ghost" id="cashClose" style="margin-top:14px">close</button>
   </div>
 </div>
-
 <div id="toasts"></div>
 
 <script>
 const $ = id => document.getElementById(id);
-let me = null, cfg = null, round = null, stake = 50, pollTimer = null;
-let signupMode = false, histWins = 0, histLoss = 0, myNet = 0, houseShown = 0;
-
 const money = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+let me = null, cfg = null, st = null, stake = 50, timer = null;
+let signupMode = false, wins = 0, losses = 0, net = 0, houseShown = 0, seenSettled = 0;
+
 const api = async (p, o = {}) => {
   const r = await fetch(p, { headers: { 'content-type': 'application/json' }, ...o });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(d.error || 'something broke');
+  if (!r.ok) throw new Error(d.error || 'failed');
   return d;
 };
 const toast = (m, k = '') => {
-  const el = document.createElement('div');
-  el.className = 'toast ' + k;
-  el.textContent = m;
-  $('toasts').appendChild(el);
-  setTimeout(() => el.remove(), 3400);
+  const e = document.createElement('div');
+  e.className = 'toast ' + k; e.textContent = m;
+  $('toasts').append(e); setTimeout(() => e.remove(), 3400);
 };
 
-/* auth */
 $('aSwap').onclick = () => {
   signupMode = !signupMode;
   $('authTitle').textContent = signupMode ? 'Create account' : 'Sign in';
@@ -264,34 +207,25 @@ $('aSwap').onclick = () => {
   $('aSwap').textContent = signupMode ? 'sign in' : 'create account';
 };
 $('aGo').onclick = async () => {
-  const phone = $('aPhone').value.trim(), password = $('aPass').value;
-  if (!phone || !password) return toast('fill both fields', 'err');
   try {
-    await api('/api/auth/' + (signupMode ? 'signup' : 'login'), { method: 'POST', body: JSON.stringify({ phone, password }) });
+    await api('/api/auth/' + (signupMode ? 'signup' : 'login'), {
+      method: 'POST', body: JSON.stringify({ phone: $('aPhone').value.trim(), password: $('aPass').value })
+    });
     $('authModal').classList.remove('on');
     boot();
   } catch (e) { toast(e.message, 'err'); }
 };
+$('outBtn').onclick = async () => { await api('/api/auth/logout', { method: 'POST' }); location.reload(); };
 
-$('outBtn').onclick = async () => {
-  await api('/api/auth/logout', { method: 'POST' });
-  location.reload();
-};
-
-/* stake */
 document.querySelectorAll('.chip[data-s]').forEach(c => c.onclick = () => {
   document.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
-  c.classList.add('on');
-  $('custom').value = '';
-  stake = +c.dataset.s;
-  paint();
+  c.classList.add('on'); $('custom').value = ''; stake = +c.dataset.s; paint();
 });
 $('custom').oninput = e => {
   const v = Math.floor(+e.target.value.replace(/\D/g, '') || 0);
   if (v) { document.querySelectorAll('.chip').forEach(x => x.classList.remove('on')); stake = v; paint(); }
 };
 
-/* bets */
 async function bet(side) {
   try {
     const r = await api('/api/bet', { method: 'POST', body: JSON.stringify({ side, amount: stake }) });
@@ -303,8 +237,11 @@ async function bet(side) {
 $('bR').onclick = () => bet('red');
 $('bG').onclick = () => bet('green');
 
-/* cash */
-$('cashBtn').onclick = () => { $('cashModal').classList.add('on'); $('upiLine').textContent = 'send upi to ' + (cfg?.upiId || '—') + ', then submit the reference below.'; loadWallet(); };
+$('cashBtn').onclick = () => {
+  $('cashModal').classList.add('on');
+  $('upiLine').textContent = 'send upi to ' + (cfg?.upiId || '—') + ', then submit the reference.';
+  loadWallet();
+};
 $('cashClose').onclick = () => $('cashModal').classList.remove('on');
 $('tabDep').onclick = () => { $('tabDep').classList.add('on'); $('tabWd').classList.remove('on'); $('depPane').classList.remove('hidden'); $('wdPane').classList.add('hidden'); };
 $('tabWd').onclick = () => { $('tabWd').classList.add('on'); $('tabDep').classList.remove('on'); $('wdPane').classList.remove('hidden'); $('depPane').classList.add('hidden'); };
@@ -312,17 +249,13 @@ $('tabWd').onclick = () => { $('tabWd').classList.add('on'); $('tabDep').classLi
 $('dGo').onclick = async () => {
   try {
     await api('/api/deposit', { method: 'POST', body: JSON.stringify({ amount: +$('dAmt').value, utr: $('dUtr').value }) });
-    toast('deposit submitted, waiting for approval', 'ok');
-    $('dAmt').value = ''; $('dUtr').value = '';
-    loadWallet();
+    toast('deposit submitted', 'ok'); $('dAmt').value = ''; $('dUtr').value = ''; loadWallet();
   } catch (e) { toast(e.message, 'err'); }
 };
 $('wGo').onclick = async () => {
   try {
     await api('/api/withdraw', { method: 'POST', body: JSON.stringify({ amount: +$('wAmt').value, upi: $('wUpi').value }) });
-    toast('withdrawal requested', 'ok');
-    $('wAmt').value = '';
-    loadWallet(); poll();
+    toast('withdrawal requested', 'ok'); $('wAmt').value = ''; loadWallet(); poll();
   } catch (e) { toast(e.message, 'err'); }
 };
 
@@ -335,110 +268,92 @@ async function loadWallet() {
   } catch (e) {}
 }
 
-/* render */
 function paint() {
-  if (!round) return;
-  const { red, green, status } = round;
-  const pool = red + green;
-  const min = Math.min(red, green);
-  const keep = pool - (cfg?.payout || 1.9) * min;
+  if (!st) return;
+  const r = st.round;
+  if (!r) { $('phase').textContent = 'next round…'; return; }
+  const pool = r.red + r.green;
+  const keep = pool - st.payout * Math.min(r.red, r.green);
 
-  $('amtR').textContent = money(red);
-  $('amtG').textContent = money(green);
-  const rp = pool ? (red / pool) * 100 : 50;
+  $('amtR').textContent = money(r.red);
+  $('amtG').textContent = money(r.green);
+  const rp = pool ? (r.red / pool) * 100 : 50;
   $('barR').style.width = rp + '%';
   $('barG').style.width = (100 - rp) + '%';
-  $('tagR').innerHTML = red && red < green ? '<span class="pill win">light</span>' : red && red > green ? '<span class="pill lose">heavy</span>' : '';
-  $('tagG').innerHTML = green && green < red ? '<span class="pill win">light</span>' : green && green > red ? '<span class="pill lose">heavy</span>' : '';
-  $('cntR').textContent = round.mine.filter(m => m.side === 'red').length + ' bets';
-  $('cntG').textContent = round.mine.filter(m => m.side === 'green').length + ' bets';
-  $('edge').textContent = pool ? 'house keeps ' + money(keep) + ' if it ends now' : '';
+  $('tagR').innerHTML = r.red && r.red < r.green ? '<span class="pill win">light</span>' : r.red && r.red > r.green ? '<span class="pill lose">heavy</span>' : '';
+  $('tagG').innerHTML = r.green && r.green < r.red ? '<span class="pill win">light</span>' : r.green && r.green > r.red ? '<span class="pill lose">heavy</span>' : '';
+  $('cntR').textContent = st.mine.filter(m => m.side === 'red').length + ' yours';
+  $('cntG').textContent = st.mine.filter(m => m.side === 'green').length + ' yours';
+  $('edge').textContent = pool ? 'house keeps ' + money(keep) + ' (floor ' + money(Math.ceil(pool * st.rake)) + ')' : '';
 
-  const left = round.locksAt - Date.now();
-  const total = (round.endsAt - round.locksAt) + 30000;
-  const open = status === 'open' && left > 0;
+  const left = r.locksAt - Date.now();
+  const open = r.status === 'open' && left > 0;
   $('phase').className = 'phase' + (open ? '' : ' lock');
   $('phase').textContent = open ? 'betting ' + Math.ceil(left / 1000) + 's' : 'locked';
-  const frac = Math.max(0, Math.min(1, left / 30000));
-  $('ringP').style.strokeDashoffset = String(88 * (1 - frac));
+  $('ringP').style.strokeDashoffset = String(88 * (1 - Math.max(0, Math.min(1, left / 30000))));
 
-  $('bR').disabled = !open || me.balance < stake;
-  $('bG').disabled = !open || me.balance < stake;
+  $('bR').disabled = !open || st.balance < stake;
+  $('bG').disabled = !open || st.balance < stake;
 
-  $('mine').innerHTML = round.mine.length
-    ? round.mine.map(m => `<div class="row"><span><span class="dot" style="background:${m.side === 'red' ? 'var(--red)' : 'var(--green)'}"></span>${m.side}</span><span>${money(m.amount)}</span></div>`).join('')
+  $('mine').innerHTML = st.mine.length
+    ? st.mine.map(m => `<div class="row"><span><span class="dot" style="background:${m.side === 'red' ? 'var(--red)' : 'var(--green)'}"></span>${m.side}</span><span>${money(m.amount)}</span></div>`).join('')
     : '<div class="row" style="border:0"><span style="color:var(--muted)">no bet this round</span></div>';
 
   $('sHouse').textContent = money(houseShown);
-  $('sMe').textContent = (myNet >= 0 ? '+' : '−') + money(Math.abs(myNet));
-  $('sMe').className = 'v num ' + (myNet >= 0 ? 'pos' : 'neg');
-  const t = histWins + histLoss;
-  $('sRate').textContent = t ? Math.round((histWins / t) * 100) + '%' : '—';
+  $('sMe').textContent = (net >= 0 ? '+' : '−') + money(Math.abs(net));
+  $('sMe').className = 'v num ' + (net >= 0 ? 'pos' : 'neg');
+  const t = wins + losses;
+  $('sRate').textContent = t ? Math.round((wins / t) * 100) + '%' : '—';
 
-  $('hist').innerHTML = round.hist?.length
-    ? round.hist.map(h => {
-        const c = h.winner === 'red' ? 'r' : h.winner === 'green' ? 'g' : 'v';
-        return `<span class="h ${c}" title="red ${money(h.lock_red)} / green ${money(h.lock_green)}">#${h.id} ${h.winner === 'void' ? 'tie' : h.winner[0].toUpperCase()}</span>`;
-      }).join('')
+  $('hist').innerHTML = st.hist.length
+    ? st.hist.map(h => `<span class="h ${h.winner === 'red' ? 'r' : 'g'}" title="red ${money(h.lock_red)} / green ${money(h.lock_green)}">#${h.id} ${h.winner[0].toUpperCase()}</span>`).join('')
     : '<span style="font-size:11px;color:var(--muted)">no rounds yet</span>';
 
-  $('rid').textContent = '#' + round.id;
-  $('fHash').textContent = round.seedHash || '—';
-  $('fSnap').textContent = round.snapshotHash || 'pending';
-  $('fSeed').textContent = round.seed || 'hidden until settle';
-  $('payR').textContent = $('payG').textContent = 'pays ' + (cfg?.payout || 1.9) + 'x';
+  $('rid').textContent = '#' + r.id;
+  $('fHash').textContent = r.seedHash || '—';
+  $('fSnap').textContent = r.snapshotHash || 'pending';
+  $('fSeed').textContent = r.seed || 'hidden until settle';
+  $('payR').textContent = $('payG').textContent = 'pays ' + st.payout + 'x';
+}
+
+function processSettled(l) {
+  if (!l || l.id <= seenSettled) return;
+  seenSettled = l.id;
+  const myStake = l.mine.reduce((a, m) => a + m.amount, 0);
+  const got = l.mine.reduce((a, m) => a + Number(m.payout), 0);
+  houseShown += Math.max(0, (l.red + l.green) - st.payout * Math.min(l.red, l.green));
+  if (!myStake) return;
+  net += got - myStake;
+  if (got > myStake) { wins++; toast('won ' + money(got - myStake), 'ok'); }
+  else if (got < myStake) { losses++; toast('lost ' + money(myStake - got), 'err'); }
 }
 
 async function poll() {
   try {
-    const d = await api('/api/state');
-    round = d.round;
-    me.balance = d.balance;
-    cfg = { ...cfg, payout: d.payout };
-    $('bal').textContent = money(me.balance);
-
-    // settle feedback
-    if (round && round.status === 'settled' && round.winner && round.id === lastSettled + 1) {
-      lastSettled = round.id;
-      const myStake = round.mine.reduce((a, m) => a + m.amount, 0);
-      if (myStake) {
-        const won = round.mine.filter(m => m.side === round.winner).reduce((a, m) => a + m.amount, 0);
-        const got = round.winner === 'void' ? myStake : won * (cfg?.payout || 1.9);
-        myNet += got - myStake;
-        if (got > myStake) histWins++; else if (got < myStake) histLoss++;
-        if (round.winner === 'void') toast('tie — refunded');
-        else if (got > myStake) toast('you won ' + money(got - myStake), 'ok');
-        else toast('you lost ' + money(myStake - got), 'err');
-      }
-      houseShown += Math.max(0, (round.red + round.green) - (cfg?.payout || 1.9) * Math.min(round.red, round.green));
-    }
-    if (round && round.id > lastSettled + 1) lastSettled = round.id;
+    st = await api('/api/state');
+    $('bal').textContent = money(st.balance);
+    processSettled(st.last);
     paint();
   } catch (e) {
-    if (String(e.message).includes('unauthorized')) { $('authModal').classList.add('on'); }
+    if (String(e.message).includes('unauthorized')) $('authModal').classList.add('on');
   }
 }
-let lastSettled = 0;
 
 async function boot() {
   try {
     const d = await api('/api/me');
-    me = d.user;
-    cfg = d.cfg;
+    me = d.user; cfg = d.cfg;
     $('brand').textContent = d.cfg.siteName;
     $('game').classList.remove('hidden');
     $('walletBox').classList.remove('hidden');
     $('bal').textContent = money(me.balance);
-    if (d.cfg.maintenance) toast('maintenance mode — betting paused');
-    clearInterval(pollTimer);
-    pollTimer = setInterval(poll, 700);
+    if (d.cfg.maintenance) toast('maintenance — betting paused');
+    clearInterval(timer);
+    timer = setInterval(poll, 700);
     poll();
-  } catch {
-    $('authModal').classList.add('on');
-  }
+  } catch { $('authModal').classList.add('on'); }
 }
-
-setInterval(() => { if (round && round.status === 'open') paint(); }, 200);
+setInterval(() => { if (st && st.round) paint(); }, 200);
 boot();
 </script>
 </body>
