@@ -3,12 +3,14 @@ databases:
     plan: free
     databaseName: minority
     user: minority
+    region: oregon
 
 services:
   - type: web
     name: minority
     runtime: node
-    plan: starter
+    plan: free
+    region: oregon
     buildCommand: npm install
     startCommand: node server.js
     healthCheckPath: /healthz
