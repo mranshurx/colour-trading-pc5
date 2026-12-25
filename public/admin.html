@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>admin — minority</title>
+<style>
+  :root{--bg:#08090c;--card:#11131a;--line:#232733;--fg:#eceef4;--muted:#878da0;--red:#ff4757;--green:#2ed573;--gold:#f5b942}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--fg);font:400 14px/1.5 ui-sans-serif,-apple-system,system-ui,sans-serif;padding:16px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:15px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:16px}
+  h1 b{color:var(--fg);letter-spacing:.02em}
+  .num{font-variant-numeric:tabular-nums}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px}
+  .kpi .k{font-size:9px;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .kpi .v{font-size:20px;font-weight:500}
+  .pos{color:var(--green)}.neg{color:var(--red)}.gold{color:var(--gold)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .card h2{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:11px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-weight:500;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);padding:7px 8px;border-bottom:1px solid var(--line)}
+  td{padding:8px;border-bottom:1px solid #191d27}
+  tr:hover td{background:#0d0f15}
+  .btn{font:500 11.5px/1 inherit;background:#1a1e28;color:var(--fg);border:1px solid var(--line);border-radius:7px;padding:7px 10px;cursor:pointer}
+  .btn:hover{background:#232935}
+  .btn.ok{border-color:var(--green);color:var(--green)}
+  .btn.no{border-color:var(--red);color:var(--red)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  input,select{background:#0c0e14;border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--fg);font:400 13px inherit;width:100%}
+  input:focus{outline:0;border-color:var(--gold)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row>*{flex:0 0 auto}
+  .row input{flex:1 1 120px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tags .btn.on{background:rgba(245,185,66,.14);border-color:var(--gold);color:var(--gold)}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)}
+  #toasts{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:7px;z-index:99}
+  .toast{background:#1b212c;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:8px;padding:10px 13px;font-size:12.5px}
+  .toast.err{border-left-color:var(--red)}
+  .toast.ok{border-left-color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><b>minority</b> · control room</h1>
+
+  <div id="login" class="card" style="max-width:340px">
+    <h2>admin sign in</h2>
+    <input id="lPhone" placeholder="admin email" style="margin-bottom:8px">
+    <input id="lPass" type="password" placeholder="password" style="margin-bottom:10px">
+    <button class="btn" id="lGo" style="width:100%;padding:10px">sign in</button>
+  </div>
+
+  <div id="panel" class="hidden">
+    <div class="grid">
+      <div class="kpi"><div class="k">turnover</div><div class="v num" id="kTurn">—</div></div>
+      <div class="kpi"><div class="k">house profit</div><div class="v num pos" id="kHouse">—</div></div>
+      <div class="kpi"><div class="k">users</div><div class="v num" id="kUsers">—</div></div>
+      <div class="kpi"><div class="k">balances owed</div><div class="v num gold" id="kOwed">—</div></div>
+      <div class="kpi"><div class="k">pending wd</div><div class="v num" id="kWd">—</div></div>
+      <div class="kpi"><div class="k">pending dep</div><div class="v num" id="kDep">—</div></div>
+    </div>
+
+    <div class="tags" id="tabs">
+      <button class="btn on" data-t="wd">withdrawals</button>
+      <button class="btn" data-t="dep">deposits</button>
+      <button class="btn" data-t="users">users</button>
+      <button class="btn" data-t="rounds">rounds</button>
+      <button class="btn" data-t="cfg">settings</button>
+      <button class="btn" data-t="audit">audit</button>
+    </div>
+
+    <div class="card" id="pane-wd"><h2>withdrawal queue</h2><table><tbody id="wdBody"></tbody></table></div>
+    <div class="card hidden" id="pane-dep"><h2>deposit queue</h2><table><tbody id="depBody"></tbody></table></div>
+
+    <div class="card hidden" id="pane-users">
+      <h2>users</h2>
+      <div class="row" style="margin-bottom:10px">
+        <input id="uq" placeholder="search phone">
+        <button class="btn" id="uSearch">search</button>
+      </div>
+      <table><tbody id="uBody"></tbody></table>
+    </div>
+
+    <div class="card hidden" id="pane-rounds"><h2>recent rounds</h2><table><tbody id="rBody"></tbody></table></div>
+
+    <div class="card hidden" id="pane-cfg">
+      <h2>settings</h2>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">payout multiplier</span><input id="cPayout"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">bet seconds</span><input id="cBet"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">lock seconds</span><input id="cLock"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">reveal seconds</span><input id="cReveal"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">min stake</span><input id="cMin"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">max stake</span><input id="cMax"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">signup bonus</span><input id="cBonus"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">upi id</span><input id="cUpi"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">site name</span><input id="cName"></div>
+      <div class="row" style="margin-bottom:8px"><span class="muted" style="width:150px">maintenance</span>
+        <select id="cMaint"><option value="0">off</option><option value="1">on</option></select></div>
+      <button class="btn ok" id="cSave">save settings</button>
+      <p class="muted" style="font-size:11px;margin-top:10px">changes apply to the next round. 1.9x keeps a 5% floor at a perfect 50/50 split.</p>
+    </div>
+
+    <div class="card hidden" id="pane-audit"><h2>audit log</h2><table><tbody id="aBody"></tbody></table></div>
+  </div>
+</div>
+<div id="toasts"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const money = n => '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN');
+const api = async (p, o = {}) => {
+  const r = await fetch(p, { headers: { 'content-type': 'application/json' }, ...o });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'failed');
+  return d;
+};
+const toast = (m, k = '') => { const e = document.createElement('div'); e.className = 'toast ' + k; e.textContent = m; $('toasts').append(e); setTimeout(() => e.remove(), 3200); };
+
+$('lGo').onclick = async () => {
+  try {
+    await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ phone: $('lPhone').value, password: $('lPass').value }) });
+    $('login').classList.add('hidden');
+    $('panel').classList.remove('hidden');
+    stats(); load('wd');
+  } catch (e) { toast(e.message, 'err'); }
+};
+
+async function stats() {
+  try {
+    const d = await api('/api/admin/stats');
+    $('kTurn').textContent = money(d.turnover);
+    $('kHouse').textContent = money(d.house);
+    $('kUsers').textContent = d.users;
+    $('kOwed').textContent = money(d.balanceOwed);
+    $('kWd').textContent = d.pendingWd;
+    $('kDep').textContent = d.pendingDep;
+  } catch (e) {}
+}
+
+const tabs = ['wd', 'dep', 'users', 'rounds', 'cfg', 'audit'];
+$('tabs').onclick = e => {
+  const t = e.target.dataset.t; if (!t) return;
+  document.querySelectorAll('#tabs .btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  tabs.forEach(x => $('pane-' + x).classList.toggle('hidden', x !== t));
+  load(t);
+};
+
+async function load(t) {
+  try {
+    if (t === 'wd') {
+      const d = await api('/api/admin/withdrawals?status=pending');
+      $('wdBody').innerHTML = d.map(w => `<tr><td class="num">${w.id}</td><td>${w.phone}</td><td class="num">${money(w.amount)}</td><td class="muted">${w.upi}</td>
+        <td><button class="btn ok" onclick="wdAct(${w.id},'approve')">paid</button>
+        <button class="btn no" onclick="wdAct(${w.id},'reject')">reject</button></td></tr>`).join('') || '<tr><td class="muted">queue empty</td></tr>';
+    }
+    if (t === 'dep') {
+      const d = await api('/api/admin/deposits?status=pending');
+      $('depBody').innerHTML = d.map(x => `<tr><td class="num">${x.id}</td><td>${x.phone}</td><td class="num">${money(x.amount)}</td><td class="muted">${x.utr || '—'}</td>
+        <td><button class="btn ok" onclick="depAct(${x.id},'approve')">credit</button>
+        <button class="btn no" onclick="depAct(${x.id},'reject')">reject</button></td></tr>`).join('') || '<tr><td class="muted">queue empty</td></tr>';
+    }
+    if (t === 'users') {
+      const d = await api('/api/admin/users?q=' + encodeURIComponent($('uq').value));
+      $('uBody').innerHTML = d.map(u => `<tr><td class="num">${u.id}</td><td>${u.phone}${u.role === 'admin' ? ' <span class="gold">· admin</span>' : ''}</td>
+        <td class="num">${money(u.balance)}</td><td>${u.is_banned ? '<span class="neg">banned</span>' : '<span class="pos">active</span>'}</td>
+        <td><button class="btn" onclick="adjust(${u.id})">adjust</button>
+        <button class="btn" onclick="ban(${u.id})">${u.is_banned ? 'unban' : 'ban'}</button></td></tr>`).join('') || '<tr><td class="muted">no users</td></tr>';
+    }
+    if (t === 'rounds') {
+      const d = await api('/api/admin/rounds');
+      $('rBody').innerHTML = d.map(r => `<tr><td class="num">${r.id}</td><td class="num" style="color:var(--red)">${money(r.lock_red ?? r.red_total)}</td>
+        <td class="num" style="color:var(--green)">${money(r.lock_green ?? r.green_total)}</td>
+        <td>${r.winner || r.status}</td><td class="num ${Number(r.house_profit) >= 0 ? 'pos' : 'neg'}">${r.house_profit == null ? '—' : money(r.house_profit)}</td>
+        <td class="muted" style="font-size:10px">${r.seed_hash.slice(0, 12)}…</td></tr>`).join('');
+    }
+    if (t === 'cfg') {
+      const s = await api('/api/admin/settings');
+      $('cPayout').value = s.payout_multiplier; $('cBet').value = s.bet_seconds; $('cLock').value = s.lock_seconds;
+      $('cReveal').value = s.reveal_seconds; $('cMin').value = s.min_stake; $('cMax').value = s.max_stake;
+      $('cBonus').value = s.signup_bonus; $('cUpi').value = s.upi_id; $('cName').value = s.site_name;
+      $('cMaint').value = s.maintenance;
+    }
+    if (t === 'audit') {
+      const d = await api('/api/admin/audit');
+      $('aBody').innerHTML = d.map(a => `<tr><td class="muted">${new Date(a.created_at).toLocaleString()}</td><td>${a.action}</td>
+        <td class="muted" style="font-size:11px">${JSON.stringify(a.meta)}</td></tr>`).join('');
+    }
+    stats();
+  } catch (e) { toast(e.message, 'err'); }
+}
+
+async function wdAct(id, action) { await api('/api/admin/withdrawals/' + id, { method: 'POST', body: JSON.stringify({ action }) }); toast('withdrawal ' + action); load('wd'); }
+async function depAct(id, action) { await api('/api/admin/deposits/' + id, { method: 'POST', body: JSON.stringify({ action }) }); toast('deposit ' + action); load('dep'); }
+async function ban(id) { await api('/api/admin/users/' + id + '/ban', { method: 'POST' }); load('users'); }
+async function adjust(id) {
+  const raw = prompt('amount (negative to debit)');
+  if (!raw) return;
+  const note = prompt('note') || '';
+  try { await api('/api/admin/users/' + id + '/adjust', { method: 'POST', body: JSON.stringify({ delta: Math.floor(+raw), note }) }); toast('balance adjusted'); load('users'); }
+  catch (e) { toast(e.message, 'err'); }
+}
+$('uSearch').onclick = () => load('users');
+$('cSave').onclick = async () => {
+  try {
+    await api('/api/admin/settings', { method: 'POST', body: JSON.stringify({
+      payout_multiplier: $('cPayout').value, bet_seconds: $('cBet').value, lock_seconds: $('cLock').value,
+      reveal_seconds: $('cReveal').value, min_stake: $('cMin').value, max_stake: $('cMax').value,
+      signup_bonus: $('cBonus').value, upi_id: $('cUpi').value, site_name: $('cName').value, maintenance: $('cMaint').value
+    }) });
+    toast('saved', 'ok');
+  } catch (e) { toast(e.message, 'err'); }
+};
+setInterval(() => { if (!$('panel').classList.contains('hidden')) stats(); }, 8000);
+</script>
+</body>
+</html>
