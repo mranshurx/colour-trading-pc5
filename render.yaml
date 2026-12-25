@@ -1,3 +1,9 @@
+databases:
+  - name: minority-db
+    plan: free
+    databaseName: minority
+    user: minority
+
 services:
   - type: web
     name: minority
@@ -5,10 +11,12 @@ services:
     plan: starter
     buildCommand: npm install
     startCommand: node server.js
-    healthCheckPath: /
+    healthCheckPath: /healthz
     envVars:
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: minority-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAIL
