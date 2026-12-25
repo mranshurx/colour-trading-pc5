@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
-import { init, q, tx, move, settings } from './db.js';
+import { init, waitForDb, q, tx, move, settings } from './db.js';
 import { startEngine } from './engine.js';
 
 const app = express();
@@ -30,8 +30,12 @@ function auth(role) {
     }
   };
 }
+const pub = u => ({ id: u.id, phone: u.phone, balance: Number(u.balance), role: u.role });
 
-const publicUser = u => ({ id: u.id, phone: u.phone, balance: Number(u.balance), role: u.role });
+app.get('/healthz', async (req, res) => {
+  try { await q('SELECT 1'); res.json({ ok: true }); }
+  catch (e) { res.status(503).json({ ok: false, error: e.message }); }
+});
 
 /* ---------- auth ---------- */
 const authLimit = rateLimit({ windowMs: 60_000, max: 12 });
@@ -39,67 +43,80 @@ const authLimit = rateLimit({ windowMs: 60_000, max: 12 });
 app.post('/api/auth/signup', authLimit, async (req, res) => {
   const { phone, password } = req.body || {};
   if (!phone || !password || password.length < 6) return res.status(400).json({ error: 'phone and 6+ char password required' });
-  const exists = await q('SELECT id FROM users WHERE phone = $1', [phone]);
-  if (exists.rows.length) return res.status(409).json({ error: 'phone already registered' });
+  if (await q('SELECT 1 FROM users WHERE phone = $1', [phone]).then(r => r.rows.length)) {
+    return res.status(409).json({ error: 'phone already registered' });
+  }
   const hash = await bcrypt.hash(password, 10);
   const cfg = await settings();
-  const { rows } = await q(
-    "INSERT INTO users (phone, password_hash) VALUES ($1,$2) RETURNING *", [phone, hash]
-  );
-  const u = rows[0];
-  if (cfg.signupBonus > 0) {
-    await tx(c => move(c, u.id, cfg.signupBonus, 'signup_bonus'));
-  }
-  res.cookie('tok', sign(u), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
-  res.json({ user: publicUser(u) });
+  const { rows } = await q("INSERT INTO users (phone, password_hash) VALUES ($1,$2) RETURNING *", [phone, hash]);
+  if (cfg.signupBonus > 0) await tx(c => move(c, rows[0].id, cfg.signupBonus, 'signup_bonus'));
+  res.cookie('tok', sign(rows[0]), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
+  res.json({ user: pub(rows[0]) });
 });
 
 app.post('/api/auth/login', authLimit, async (req, res) => {
   const { phone, password } = req.body || {};
   const { rows } = await q('SELECT * FROM users WHERE phone = $1', [phone]);
-  if (!rows.length) return res.status(401).json({ error: 'wrong phone or password' });
-  if (!(await bcrypt.compare(password || '', rows[0].password_hash))) return res.status(401).json({ error: 'wrong phone or password' });
+  if (!rows.length || !(await bcrypt.compare(password || '', rows[0].password_hash))) {
+    return res.status(401).json({ error: 'wrong phone or password' });
+  }
   if (rows[0].is_banned) return res.status(403).json({ error: 'account banned' });
   res.cookie('tok', sign(rows[0]), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
-  res.json({ user: publicUser(rows[0]) });
+  res.json({ user: pub(rows[0]) });
 });
 
-app.post('/api/auth/logout', (req, res) => {
-  res.clearCookie('tok');
-  res.json({ ok: true });
-});
+app.post('/api/auth/logout', (req, res) => { res.clearCookie('tok'); res.json({ ok: true }); });
 
 app.get('/api/me', auth(), async (req, res) => {
   const { rows } = await q('SELECT * FROM users WHERE id = $1', [req.uid]);
   if (!rows.length) return res.status(401).json({ error: 'gone' });
   const cfg = await settings();
-  res.json({ user: publicUser(rows[0]), cfg: { siteName: cfg.siteName, payout: cfg.payout, minStake: cfg.minStake, maxStake: cfg.maxStake, upiId: cfg.upiId, maintenance: cfg.maintenance } });
+  res.json({
+    user: pub(rows[0]),
+    cfg: {
+      siteName: cfg.siteName, payout: Math.min(cfg.payout, 2 * (1 - cfg.rake)),
+      minStake: cfg.minStake, maxStake: cfg.maxStake, upiId: cfg.upiId,
+      rake: cfg.rake, maintenance: cfg.maintenance
+    }
+  });
 });
 
 /* ---------- game ---------- */
 app.get('/api/state', auth(), async (req, res) => {
   const cfg = await settings();
-  const { rows } = await q("SELECT * FROM rounds ORDER BY id DESC LIMIT 1");
-  const r = rows[0] || null;
-  const mine = r
-    ? (await q('SELECT side, amount FROM bets WHERE round_id = $1 AND user_id = $2', [r.id, req.uid])).rows
-    : [];
-  const hist = (await q(
+  const { rows: cur } = await q("SELECT * FROM rounds WHERE status IN ('open','locked') ORDER BY id DESC LIMIT 1");
+  const { rows: last } = await q("SELECT * FROM rounds WHERE status='settled' ORDER BY id DESC LIMIT 1");
+  const { rows: hist } = await q(
     "SELECT id, winner, lock_red, lock_green FROM rounds WHERE status='settled' ORDER BY id DESC LIMIT 14"
-  )).rows;
+  );
   const { rows: me } = await q('SELECT balance FROM users WHERE id = $1', [req.uid]);
+
+  const r = cur[0] || null;
+  let mine = [];
+  if (r) {
+    mine = (await q('SELECT side, amount FROM bets WHERE round_id = $1 AND user_id = $2', [r.id, req.uid])).rows;
+  }
+  let lastOut = null;
+  if (last[0]) {
+    lastOut = {
+      id: last[0].id, winner: last[0].winner,
+      red: Number(last[0].lock_red), green: Number(last[0].lock_green),
+      mine: (await q('SELECT side, amount, payout FROM bets WHERE round_id = $1 AND user_id = $2', [last[0].id, req.uid])).rows
+    };
+  }
+
   res.json({
     balance: Number(me[0]?.balance || 0),
-    now: Date.now(),
-    payout: cfg.payout,
+    payout: Math.min(cfg.payout, 2 * (1 - cfg.rake)),
+    rake: cfg.rake,
     round: r && {
       id: r.id, status: r.status,
       red: Number(r.red_total), green: Number(r.green_total),
-      locksAt: new Date(r.locks_at).getTime(),
-      endsAt: new Date(r.ends_at).getTime(),
+      locksAt: new Date(r.locks_at).getTime(), endsAt: new Date(r.ends_at).getTime(),
       seedHash: r.seed_hash, seed: r.status === 'settled' ? r.seed : null,
-      snapshotHash: r.snapshot_hash, winner: r.winner
+      snapshotHash: r.snapshot_hash
     },
+    last: lastOut,
     mine,
     hist
   });
@@ -115,22 +132,19 @@ app.post('/api/bet', auth(), betLimit, async (req, res) => {
   if (!Number.isFinite(amount) || amount < cfg.minStake || amount > cfg.maxStake) {
     return res.status(400).json({ error: `stake must be ${cfg.minStake}-${cfg.maxStake}` });
   }
-
   try {
     const out = await tx(async c => {
       const { rows } = await c.query("SELECT * FROM rounds ORDER BY id DESC LIMIT 1 FOR UPDATE");
       const r = rows[0];
       if (!r || r.status !== 'open') throw new Error('round closed');
       if (Date.now() >= new Date(r.locks_at).getTime()) throw new Error('betting locked');
-
       const { rows: u } = await c.query('SELECT balance, is_banned FROM users WHERE id = $1 FOR UPDATE', [req.uid]);
       if (u[0].is_banned) throw new Error('account banned');
       if (Number(u[0].balance) < amount) throw new Error('insufficient balance');
-
       await move(c, req.uid, -amount, 'bet', String(r.id), side);
       await c.query('INSERT INTO bets (round_id, user_id, side, amount) VALUES ($1,$2,$3,$4)', [r.id, req.uid, side, amount]);
       await c.query(
-        `UPDATE rounds SET red_total = red_total + $2, green_total = green_total + $3 WHERE id = $1`,
+        'UPDATE rounds SET red_total = red_total + $2, green_total = green_total + $3 WHERE id = $1',
         [r.id, side === 'red' ? amount : 0, side === 'green' ? amount : 0]
       );
       const { rows: b } = await c.query('SELECT balance FROM users WHERE id = $1', [req.uid]);
@@ -184,8 +198,9 @@ app.get('/api/admin/stats', admin, async (req, res) => {
   res.json({
     turnover: await one('SELECT COALESCE(SUM(amount),0) n FROM bets'),
     house: await one('SELECT COALESCE(SUM(house_profit),0) n FROM rounds'),
-    users: await one('SELECT COUNT(*) n FROM users'),
-    balanceOwed: await one('SELECT COALESCE(SUM(balance),0) n FROM users'),
+    rake: await one('SELECT COALESCE(SUM(rake),0) n FROM rounds'),
+    users: await one("SELECT COUNT(*) n FROM users WHERE role = 'user'"),
+    owed: await one("SELECT COALESCE(SUM(balance),0) n FROM users WHERE role = 'user'"),
     pendingWd: await one("SELECT COUNT(*) n FROM withdrawals WHERE status='pending'"),
     pendingDep: await one("SELECT COUNT(*) n FROM deposits WHERE status='pending'"),
     rounds: await one("SELECT COUNT(*) n FROM rounds WHERE status='settled'")
@@ -193,9 +208,9 @@ app.get('/api/admin/stats', admin, async (req, res) => {
 });
 
 app.get('/api/admin/users', admin, async (req, res) => {
-  const s = `%${req.query.q || ''}%`;
   const { rows } = await q(
-    'SELECT id, phone, role, balance, is_banned, created_at FROM users WHERE phone ILIKE $1 ORDER BY id DESC LIMIT 100', [s]
+    "SELECT id, phone, role, balance, is_banned, created_at FROM users WHERE phone ILIKE $1 ORDER BY id DESC LIMIT 100",
+    [`%${req.query.q || ''}%`]
   );
   res.json(rows);
 });
@@ -226,7 +241,7 @@ app.post('/api/admin/withdrawals/:id', admin, async (req, res) => {
   const action = req.body?.action;
   try {
     await tx(async c => {
-      const { rows } = await c.query("SELECT * FROM withdrawals WHERE id = $1 FOR UPDATE", [req.params.id]);
+      const { rows } = await c.query('SELECT * FROM withdrawals WHERE id = $1 FOR UPDATE', [req.params.id]);
       const w = rows[0];
       if (!w || w.status !== 'pending') throw new Error('already processed');
       if (action === 'approve') {
@@ -254,7 +269,7 @@ app.get('/api/admin/deposits', admin, async (req, res) => {
 app.post('/api/admin/deposits/:id', admin, async (req, res) => {
   try {
     await tx(async c => {
-      const { rows } = await c.query("SELECT * FROM deposits WHERE id = $1 FOR UPDATE", [req.params.id]);
+      const { rows } = await c.query('SELECT * FROM deposits WHERE id = $1 FOR UPDATE', [req.params.id]);
       const d = rows[0];
       if (!d || d.status !== 'pending') throw new Error('already processed');
       if (req.body?.action === 'approve') {
@@ -264,6 +279,7 @@ app.post('/api/admin/deposits/:id', admin, async (req, res) => {
         await c.query("UPDATE deposits SET status='rejected' WHERE id=$1", [d.id]);
       }
     });
+    await log(req.uid, 'deposit_' + req.body?.action, { id: req.params.id });
     res.json({ ok: true });
   } catch (e) {
     res.status(400).json({ error: e.message });
@@ -276,31 +292,42 @@ app.get('/api/admin/settings', admin, async (req, res) => {
 });
 
 app.post('/api/admin/settings', admin, async (req, res) => {
-  for (const [k, v] of Object.entries(req.body || {})) {
+  const body = { ...req.body };
+  if (body.payout_multiplier !== undefined) {
+    const p = parseFloat(body.payout_multiplier);
+    if (!(p > 1.4 && p <= 2.0)) return res.status(400).json({ error: 'payout must be between 1.41 and 2.0' });
+  }
+  if (body.rake_pct !== undefined) {
+    const r = parseFloat(body.rake_pct);
+    if (!(r >= 0.01 && r <= 0.1)) return res.status(400).json({ error: 'rake must be 0.01-0.10' });
+  }
+  if (body.min_stake !== undefined && body.max_stake !== undefined && +body.min_stake >= +body.max_stake) {
+    return res.status(400).json({ error: 'min stake must be below max stake' });
+  }
+  for (const [k, v] of Object.entries(body)) {
     await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO UPDATE SET value = $2', [k, String(v)]);
   }
-  await log(req.uid, 'settings', req.body);
+  await log(req.uid, 'settings', body);
   res.json({ ok: true });
 });
 
 app.get('/api/admin/rounds', admin, async (req, res) => {
-  const { rows } = await q('SELECT * FROM rounds ORDER BY id DESC LIMIT 60');
-  res.json(rows);
+  res.json((await q('SELECT * FROM rounds ORDER BY id DESC LIMIT 60')).rows);
 });
 
 app.get('/api/admin/audit', admin, async (req, res) => {
-  const { rows } = await q('SELECT * FROM audit ORDER BY id DESC LIMIT 100');
-  res.json(rows);
+  res.json((await q('SELECT * FROM audit ORDER BY id DESC LIMIT 100')).rows);
 });
 
 /* ---------- boot ---------- */
 const PORT = process.env.PORT || 3000;
-init()
-  .then(() => {
-    startEngine();
-    app.listen(PORT, () => console.log('up on ' + PORT));
-  })
-  .catch(e => {
-    console.error('boot failed', e);
-    process.exit(1);
-  });
+
+try {
+  await waitForDb();
+  await init();
+  startEngine();
+  app.listen(PORT, () => console.log('up on ' + PORT));
+} catch (e) {
+  console.error('boot failed:', e.message);
+  process.exit(1);
+}
