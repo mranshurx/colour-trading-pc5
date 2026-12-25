@@ -1,14 +1,47 @@
 import pg from 'pg';
 import bcrypt from 'bcryptjs';
 
-const url = process.env.DATABASE_URL;
+const url = (process.env.DATABASE_URL || '')
+  .trim()
+  .replace(/^psql\s+/i, '')
+  .replace(/^['"]|['"]$/g, '')
+  .trim();
+
+if (!url) {
+  console.error('FATAL: DATABASE_URL is not set. Add it in Render -> Environment, then redeploy.');
+  process.exit(1);
+}
+if (!/^postgres(ql)?:\/\//.test(url)) {
+  console.error('FATAL: DATABASE_URL is not a postgres URL. Prefix seen:', url.slice(0, 24));
+  process.exit(1);
+}
+
+console.log('db host:', new URL(url).host);
+
 export const pool = new pg.Pool({
   connectionString: url,
-  ssl: url && !url.includes('localhost') ? { rejectUnauthorized: false } : false,
-  max: 10
+  ssl: url.includes('localhost') ? false : { rejectUnauthorized: false },
+  max: 10,
+  connectionTimeoutMillis: 10000
 });
 
+pool.on('error', e => console.error('pg idle error:', e.message));
+
 export const q = (t, p) => pool.query(t, p);
+
+export async function waitForDb(tries = 8) {
+  for (let i = 1; i <= tries; i++) {
+    try {
+      await pool.query('SELECT 1');
+      console.log('db reachable');
+      return;
+    } catch (e) {
+      console.error(`db attempt ${i}/${tries} failed: ${e.message}`);
+      if (i === tries) throw e;
+      await new Promise(r => setTimeout(r, 3000));
+    }
+  }
+}
 
 export async function tx(fn) {
   const c = await pool.connect();
@@ -25,7 +58,6 @@ export async function tx(fn) {
   }
 }
 
-// every balance change goes through here, with a ledger row
 export async function move(c, userId, delta, type, ref = null, note = null) {
   const { rows } = await c.query(
     'UPDATE users SET balance = balance + $2 WHERE id = $1 RETURNING balance',
@@ -74,6 +106,7 @@ export async function init() {
       lock_green BIGINT,
       snapshot_hash TEXT,
       winner TEXT,
+      rake BIGINT,
       house_profit BIGINT,
       settled_at TIMESTAMPTZ
     );
@@ -103,10 +136,7 @@ export async function init() {
       note TEXT,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
-    CREATE TABLE IF NOT EXISTS settings (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
+    CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS audit (
       id BIGSERIAL PRIMARY KEY,
       admin_id INT,
@@ -121,17 +151,27 @@ export async function init() {
   const defaults = {
     site_name: 'Minority',
     payout_multiplier: '1.9',
+    rake_pct: '0.03',
+    house_seed: '1',
     bet_seconds: '30',
     lock_seconds: '5',
     reveal_seconds: '4',
     min_stake: '10',
     max_stake: '5000',
-    signup_bonus: '50',
+    signup_bonus: '20',
     upi_id: 'pay@upi',
     maintenance: '0'
   };
   for (const [k, v] of Object.entries(defaults)) {
     await q('INSERT INTO settings (key, value) VALUES ($1,$2) ON CONFLICT (key) DO NOTHING', [k, v]);
+  }
+
+  // house wallet: funds the one-sided-round seeding, keeps lone players winnable
+  const { rows: h } = await q("SELECT id FROM users WHERE role = 'house' LIMIT 1");
+  if (!h.length) {
+    await q(
+      "INSERT INTO users (phone, password_hash, role, balance) VALUES ('__house__', 'x', 'house', 100000000)"
+    );
   }
 
   const { rows } = await q("SELECT id FROM users WHERE role = 'admin' LIMIT 1");
@@ -147,11 +187,12 @@ export async function init() {
 
 export async function settings() {
   const { rows } = await q('SELECT key, value FROM settings');
-  const o = {};
-  for (const r of rows) o[r.key] = r.value;
+  const o = Object.fromEntries(rows.map(r => [r.key, r.value]));
   return {
     siteName: o.site_name,
     payout: parseFloat(o.payout_multiplier),
+    rake: Math.min(0.1, Math.max(0.01, parseFloat(o.rake_pct))),
+    houseSeed: parseFloat(o.house_seed),
     betMs: parseInt(o.bet_seconds) * 1000,
     lockMs: parseInt(o.lock_seconds) * 1000,
     revealMs: parseInt(o.reveal_seconds) * 1000,
